@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+projects/
+test-output/
+.venv/
+demo.mp4

@@ -1,0 +1,32 @@
+name: Reconstruction verification
+on:
+  pull_request:
+  push:
+    branches: [main, studio-v0.2-reconstruction]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt playwright
+      - run: python -m playwright install --with-deps chromium
+      - name: Make Chromium available to browser test
+        run: |
+          if [ ! -x /usr/bin/chromium ]; then
+            executable=$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')
+            sudo ln -s "$executable" /usr/bin/chromium
+          fi
+      - run: python -m unittest test_app.py
+      - run: python test_real.py
+      - run: python test_e2e.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reconstruction-evidence
+          path: test-output/
